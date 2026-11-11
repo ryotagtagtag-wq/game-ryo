@@ -1,0 +1,92 @@
+{# Now Playing Component - displays currently playing track from Last.fm #}
+<div class="now-playing" hidden aria-live="polite" aria-atomic="true">
+  <span class="now-playing__label mono" data-i18n="now_playing_label">Now Playing</span>
+  <a class="now-playing__link" href="#" target="_blank" rel="noopener" aria-label="">
+    <span class="now-playing__track"></span>
+    <span class="now-playing__separator" aria-hidden="true"> / </span>
+    <span class="now-playing__artist"></span>
+  </a>
+</div>
+
+<script>
+  // Now Playing polling logic
+  (function () {
+    const container = document.querySelector(".now-playing");
+    if (!container) return;
+
+    const link = container.querySelector(".now-playing__link");
+    const trackEl = container.querySelector(".now-playing__track");
+    const artistEl = container.querySelector(".now-playing__artist");
+    const labelEl = container.querySelector(".now-playing__label");
+
+    if (!link || !trackEl || !artistEl) return;
+
+    let pollTimer = null;
+    const POLL_INTERVAL = 30000; // 30 seconds
+    const API_URL = "/api/now-playing";
+
+    async function fetchNowPlaying() {
+      try {
+        const response = await fetch(API_URL, {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.playing && data.name && data.artist) {
+          // Use textContent to prevent XSS
+          trackEl.textContent = data.name;
+          artistEl.textContent = data.artist;
+          link.href = data.url || "#";
+          link.setAttribute("aria-label", `${data.name} by ${data.artist}`);
+          container.hidden = false;
+        } else {
+          container.hidden = true;
+        }
+      } catch (error) {
+        console.error("Now playing fetch failed:", error);
+        container.hidden = true;
+      }
+    }
+
+    function startPolling() {
+      // Initial fetch
+      fetchNowPlaying();
+
+      // Set up interval
+      pollTimer = setInterval(() => {
+        // Stop polling when page is hidden
+        if (document.hidden) return;
+        fetchNowPlaying();
+      }, POLL_INTERVAL);
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    // Handle visibility change
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopPolling();
+      } else {
+        startPolling();
+      }
+    });
+
+    // Start polling
+    startPolling();
+
+    // Cleanup on page unload
+    window.addEventListener("beforeunload", stopPolling);
+  })();
+</script>

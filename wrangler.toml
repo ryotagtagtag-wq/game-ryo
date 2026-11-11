@@ -8,6 +8,8 @@ MICROCMS_DOMAIN = "game-ryo"
 MAX_COMMENT_LENGTH = "2000"
 # Get from Cloudflare Dashboard > Turnstile > Create widget
 TURNSTILE_SITE_KEY = "0x4AAAAAAFewXlHoIOvxlwLY"
+# Last.fm API key - set as secret: wrangler secret put LASTFM_API_KEY
+# LASTFM_API_KEY = ""
 
 [[kv_namespaces]]
 binding = "COMMENTS_KV"

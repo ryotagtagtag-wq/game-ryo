@@ -226,3 +226,80 @@
   font-size: 24px;
   font-weight: 700;
 }
+
+/* Now Playing component */
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ensure [hidden] attribute works even if other display rules apply */
+.now-playing[hidden] {
+  display: none !important;
+}
+
+.now-playing__label {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+}
+
+.now-playing__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-body);
+  text-decoration: none;
+  transition: color 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+.now-playing__link:hover {
+  color: var(--accent);
+}
+
+.now-playing__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.now-playing__track {
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-playing__separator {
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.now-playing__artist {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mobile: hide label to save space */
+@media (max-width: 480px) {
+  .now-playing__label {
+    display: none;
+  }
+  .now-playing__link {
+    max-width: 200px;
+  }
+}
