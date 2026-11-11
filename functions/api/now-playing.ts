@@ -1,6 +1,6 @@
 // Last.fm Now Playing Proxy API
 // GET /api/now-playing
-// Returns: { playing: boolean, name: string, artist: string, album: string, url: string }
+// Returns: { state: "playing" | "not_playing" | "user_not_found" | "error", name, artist, album, url, message }
 
 interface Env {
   LASTFM_API_KEY: string;
@@ -28,6 +28,19 @@ interface LastFmResponse {
       total: string;
     };
   };
+  error?: number;
+  message?: string;
+}
+
+type NowPlayingState = "playing" | "not_playing" | "user_not_found" | "error";
+
+interface NowPlayingResponse {
+  state: NowPlayingState;
+  name: string;
+  artist: string;
+  album: string;
+  url: string;
+  message?: string;
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
@@ -80,7 +93,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   try {
     const response = await fetch(lastFmUrl.toString(), {
-      // Don't cache at the edge for the upstream call
       cf: { cacheTtl: 0, cacheEverything: false },
     });
 
@@ -88,24 +100,76 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       console.error(
         `Last.fm API error: ${response.status} ${response.statusText}`,
       );
-      return new Response(JSON.stringify({ error: "Upstream error" }), {
-        status: 502,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+      return new Response(
+        JSON.stringify({
+          state: "error",
+          name: "",
+          artist: "",
+          album: "",
+          url: "",
+          message: "Last.fm API エラー",
+        } as NowPlayingResponse),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
     }
 
     const data = (await response.json()) as LastFmResponse;
+
+    // Check for Last.fm API error response
+    if (data.error) {
+      console.error(`Last.fm API error: ${data.error} - ${data.message}`);
+      if (data.error === 6) {
+        // User not found
+        return new Response(
+          JSON.stringify({
+            state: "user_not_found",
+            name: "",
+            artist: "",
+            album: "",
+            url: "",
+            message: "Last.fm ユーザーが見つかりません",
+          } as NowPlayingResponse),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=20",
+              ...corsHeaders,
+            },
+          },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          state: "error",
+          name: "",
+          artist: "",
+          album: "",
+          url: "",
+          message: "Last.fm API エラー",
+        } as NowPlayingResponse),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
+    }
+
     const track = data.recenttracks.track[0];
 
     if (!track) {
       return new Response(
         JSON.stringify({
-          playing: false,
+          state: "not_playing",
           name: "",
           artist: "",
           album: "",
           url: "",
-        }),
+          message: "再生履歴がありません",
+        } as NowPlayingResponse),
         {
           status: 200,
           headers: {
@@ -119,12 +183,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
     const isPlaying = track["@attr"]?.nowplaying === "true";
 
-    const result = {
-      playing: isPlaying,
+    const result: NowPlayingResponse = {
+      state: isPlaying ? "playing" : "not_playing",
       name: track.name,
       artist: track.artist["#text"],
       album: track.album["#text"],
       url: track.url,
+      message: isPlaying ? "再生中" : "再生していません",
     };
 
     return new Response(JSON.stringify(result), {
@@ -137,10 +202,20 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     });
   } catch (error) {
     console.error("Now playing fetch error:", error);
-    return new Response(JSON.stringify({ error: "Upstream error" }), {
-      status: 502,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
+    return new Response(
+      JSON.stringify({
+        state: "error",
+        name: "",
+        artist: "",
+        album: "",
+        url: "",
+        message: "取得に失敗しました",
+      } as NowPlayingResponse),
+      {
+        status: 502,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   }
 };
 

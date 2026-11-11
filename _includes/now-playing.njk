@@ -1,29 +1,162 @@
 {# Now Playing Component - displays currently playing track from Last.fm #}
-<div class="now-playing" hidden aria-live="polite" aria-atomic="true">
-  <span class="now-playing__label mono" data-i18n="now_playing_label">Now Playing</span>
-  <a class="now-playing__link" href="#" target="_blank" rel="noopener" aria-label="">
-    <span class="now-playing__track"></span>
-    <span class="now-playing__separator" aria-hidden="true"> / </span>
-    <span class="now-playing__artist"></span>
-  </a>
+<div class="now-playing-card" aria-live="polite" aria-atomic="true">
+  <div class="now-playing-card__header">
+    <span class="now-playing-card__icon" aria-hidden="true">🎧</span>
+    <span class="now-playing-card__label mono" data-i18n="now_playing_label">Now Playing</span>
+  </div>
+  <div class="now-playing-card__content">
+    <template id="now-playing-template-playing">
+      <a class="now-playing-card__link" href="#" target="_blank" rel="noopener" aria-label="">
+        <div class="now-playing-card__track-row">
+          <span class="now-playing-card__status playing" data-i18n="now_playing_status_playing">再生中</span>
+        </div>
+        <div class="now-playing-card__track-info">
+          <span class="now-playing-card__track"></span>
+          <span class="now-playing-card__separator" aria-hidden="true"> / </span>
+          <span class="now-playing-card__artist"></span>
+        </div>
+        <div class="now-playing-card__album-row">
+          <span class="now-playing-card__album-label mono" data-i18n="now_playing_album">Album</span>
+          <span class="now-playing-card__album"></span>
+        </div>
+      </a>
+    </template>
+    <template id="now-playing-template-not-playing">
+      <div class="now-playing-card__idle">
+        <span class="now-playing-card__status idle" data-i18n="now_playing_status_idle">再生していません</span>
+        <p class="now-playing-card__last-track" data-i18n="now_playing_last_track">直近の曲: </p>
+        <a class="now-playing-card__last-track-link" href="#" target="_blank" rel="noopener" aria-label="">
+          <span class="now-playing-card__last-track-name"></span>
+          <span class="now-playing-card__separator" aria-hidden="true"> / </span>
+          <span class="now-playing-card__last-track-artist"></span>
+        </a>
+      </div>
+    </template>
+    <template id="now-playing-template-user-not-found">
+      <div class="now-playing-card__error">
+        <span class="now-playing-card__status error" data-i18n="now_playing_status_user_not_found">ユーザーが見つかりません</span>
+        <p class="now-playing-card__message" data-i18n="now_playing_user_not_found_msg">Last.fm ユーザー「game_ryo」が存在しません</p>
+      </div>
+    </template>
+    <template id="now-playing-template-error">
+      <div class="now-playing-card__error">
+        <span class="now-playing-card__status error" data-i18n="now_playing_status_error">取得エラー</span>
+        <p class="now-playing-card__message"></p>
+      </div>
+    </template>
+    <template id="now-playing-template-no-history">
+      <div class="now-playing-card__idle">
+        <span class="now-playing-card__status idle" data-i18n="now_playing_status_no_history">履歴なし</span>
+        <p class="now-playing-card__message" data-i18n="now_playing_no_history_msg">再生履歴がありません</p>
+      </div>
+    </template>
+    <div class="now-playing-card__display"></div>
+  </div>
 </div>
 
 <script>
   // Now Playing polling logic
   (function () {
-    const container = document.querySelector(".now-playing");
-    if (!container) return;
+    const card = document.querySelector(".now-playing-card");
+    if (!card) return;
 
-    const link = container.querySelector(".now-playing__link");
-    const trackEl = container.querySelector(".now-playing__track");
-    const artistEl = container.querySelector(".now-playing__artist");
-    const labelEl = container.querySelector(".now-playing__label");
+    const display = card.querySelector(".now-playing-card__display");
+    if (!display) return;
 
-    if (!link || !trackEl || !artistEl) return;
+    const templates = {
+      playing: card.querySelector("#now-playing-template-playing"),
+      not_playing: card.querySelector("#now-playing-template-not-playing"),
+      user_not_found: card.querySelector("#now-playing-template-user-not-found"),
+      error: card.querySelector("#now-playing-template-error"),
+      no_history: card.querySelector("#now-playing-template-no-history"),
+    };
 
-    let pollTimer = null;
     const POLL_INTERVAL = 30000; // 30 seconds
     const API_URL = "/api/now-playing";
+
+    let pollTimer = null;
+
+    function getI18n(key) {
+      const dict = window.__I18N__;
+      const lang = localStorage.getItem("game_ryo_lang") || "ja";
+      return (dict && dict[lang] && dict[lang][key]) || key;
+    }
+
+    function renderPlaying(data) {
+      const clone = templates.playing.content.cloneNode(true);
+      const link = clone.querySelector(".now-playing-card__link");
+      const track = clone.querySelector(".now-playing-card__track");
+      const artist = clone.querySelector(".now-playing-card__artist");
+      const album = clone.querySelector(".now-playing-card__album");
+
+      if (link && track && artist) {
+        track.textContent = data.name;
+        artist.textContent = data.artist;
+        link.href = data.url || "#";
+        link.setAttribute("aria-label", `${data.name} by ${data.artist}`);
+        if (album && data.album) {
+          album.textContent = data.album;
+        } else if (album) {
+          album.textContent = "—";
+        }
+      }
+      return clone;
+    }
+
+    function renderNotPlaying(data) {
+      const clone = templates.not_playing.content.cloneNode(true);
+      const link = clone.querySelector(".now-playing-card__last-track-link");
+      const track = clone.querySelector(".now-playing-card__last-track-name");
+      const artist = clone.querySelector(".now-playing-card__last-track-artist");
+
+      if (link && track && artist && data.name) {
+        track.textContent = data.name;
+        artist.textContent = data.artist;
+        link.href = data.url || "#";
+        link.setAttribute("aria-label", `${data.name} by ${data.artist}`);
+      } else if (link) {
+        // No recent track either
+        link.remove();
+        const p = clone.querySelector(".now-playing-card__last-track");
+        if (p) p.textContent = getI18n("now_playing_no_history_msg");
+      }
+      return clone;
+    }
+
+    function renderUserNotFound(data) {
+      const clone = templates.user_not_found.content.cloneNode(true);
+      const message = clone.querySelector(".now-playing-card__message");
+      if (message && data.message) {
+        message.textContent = data.message;
+      }
+      return clone;
+    }
+
+    function renderError(data) {
+      const clone = templates.error.content.cloneNode(true);
+      const message = clone.querySelector(".now-playing-card__message");
+      if (message && data.message) {
+        message.textContent = data.message;
+      }
+      return clone;
+    }
+
+    function renderNoHistory(data) {
+      const clone = templates.no_history.content.cloneNode(true);
+      const message = clone.querySelector(".now-playing-card__message");
+      if (message && data.message) {
+        message.textContent = data.message;
+      }
+      return clone;
+    }
+
+    const renderers = {
+      playing: renderPlaying,
+      not_playing: renderNotPlaying,
+      user_not_found: renderUserNotFound,
+      error: renderError,
+      no_history: renderNoHistory,
+    };
 
     async function fetchNowPlaying() {
       try {
@@ -38,20 +171,17 @@
         }
 
         const data = await response.json();
+        const renderer = renderers[data.state] || renderError;
+        const content = renderer(data);
 
-        if (data.playing && data.name && data.artist) {
-          // Use textContent to prevent XSS
-          trackEl.textContent = data.name;
-          artistEl.textContent = data.artist;
-          link.href = data.url || "#";
-          link.setAttribute("aria-label", `${data.name} by ${data.artist}`);
-          container.hidden = false;
-        } else {
-          container.hidden = true;
-        }
+        // Clear and append new content
+        display.innerHTML = "";
+        display.appendChild(content);
       } catch (error) {
         console.error("Now playing fetch failed:", error);
-        container.hidden = true;
+        const content = renderError({ message: getI18n("now_playing_fetch_failed") || "取得に失敗しました" });
+        display.innerHTML = "";
+        display.appendChild(content);
       }
     }
 

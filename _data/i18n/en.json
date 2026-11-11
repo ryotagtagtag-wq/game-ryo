@@ -76,6 +76,16 @@
   "now_learning": "📚 Learning",
   "now_playing": "🎮 Playing",
   "now_playing_label": "Now Playing",
+  "now_playing_status_playing": "Playing",
+  "now_playing_status_idle": "Not playing",
+  "now_playing_status_user_not_found": "User not found",
+  "now_playing_status_error": "Fetch error",
+  "now_playing_status_no_history": "No history",
+  "now_playing_album": "Album",
+  "now_playing_last_track": "Last track: ",
+  "now_playing_user_not_found_msg": "Last.fm user \"game_ryo\" not found",
+  "now_playing_no_history_msg": "No playback history",
+  "now_playing_fetch_failed": "Failed to fetch",
   "now_outputs": "📝 Recent Outputs",
   "now_updated": "Last updated"
 }

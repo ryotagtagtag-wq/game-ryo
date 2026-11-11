@@ -1,6 +1,9 @@
 <section class="section hero-section" style="display:flex;flex-wrap:wrap;align-items:center;gap:40px;padding:72px 0 56px;border-top:none">
-  <div class="avatar-circle" aria-hidden="true">
-    <img src="/images/logo.png" alt="" width="160" height="160" style="width:160px;height:160px;object-fit:cover" fetchpriority="high">
+  <div style="display:flex;flex-direction:column;gap:24px;flex-shrink:0">
+    <div class="avatar-circle" aria-hidden="true">
+      <img src="/images/logo.png" alt="" width="160" height="160" style="width:160px;height:160px;object-fit:cover" fetchpriority="high">
+    </div>
+    {% include "now-playing.njk" %}
   </div>
   <div style="min-width:260px;flex:1">
     <p class="hero-greeting mono" data-i18n="hero_greeting">hello, world.</p>

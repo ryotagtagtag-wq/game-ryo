@@ -76,6 +76,16 @@
   "now_learning": "📚 学習中",
   "now_playing": "🎮 プレイ中",
   "now_playing_label": "Now Playing",
+  "now_playing_status_playing": "再生中",
+  "now_playing_status_idle": "再生していません",
+  "now_playing_status_user_not_found": "ユーザーが見つかりません",
+  "now_playing_status_error": "取得エラー",
+  "now_playing_status_no_history": "履歴なし",
+  "now_playing_album": "Album",
+  "now_playing_last_track": "直近の曲: ",
+  "now_playing_user_not_found_msg": "Last.fm ユーザー「game_ryo」が存在しません",
+  "now_playing_no_history_msg": "再生履歴がありません",
+  "now_playing_fetch_failed": "取得に失敗しました",
   "now_outputs": "📝 最近のアウトプット",
   "now_updated": "最終更新"
 }
