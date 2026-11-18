@@ -1,9 +1,10 @@
 {
   "title": "game_ryo - Developer Profile",
   "description": "パソコンとかスマホいじるのが好きで、サーバー作ったりアプリ作ったりしてる人。Scratchでちょっといろいろやったり、チャットとかSNSっぽいの作ったりして遊んでます。AIとかも好きで、いろいろ試して「これ動くじゃん」ってなるのが楽しいタイプ。",
+  "description_en": "Someone who enjoys tinkering with computers and smartphones, building servers and creating apps. I like to play around with Scratch, experimenting with different things, and creating chat apps and social media-like platforms. I’m also into AI—I’m the type who gets a kick out of trying different things and realizing, “Hey, this actually works!”",
   "url": "https://game-ryo.is-a.dev",
   "accent": "#7CE38B",
   "logo": "https://res.cloudinary.com/dt0zmgv8k/image/upload/v1778741836/game_ryo%E6%96%B0%E3%81%97%E3%81%84%E3%83%AD%E3%82%B4-1-300x300_mvzzy9.png",
   "author": "game_ryo",
-  "email": "ryotagtagtag@gmail.com"
+  "email": "game-ryo@ryopc.org"
 }

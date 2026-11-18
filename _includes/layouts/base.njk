@@ -5,6 +5,11 @@
   {% block head_extra %}{% endblock %}
 </head>
 <body>
+  <div class="h-card" style="display:none" hidden>
+    <a class="p-name u-url" href="{{ site.url }}">{{ site.author }}</a>
+    <p class="p-note">Someone who enjoys tinkering with computers and smartphones, building servers and creating apps. I like to play around with Scratch, experimenting with different things, and creating chat apps and social media-like platforms. I’m also into AI—I’m the type who gets a kick out of trying different things and realizing, “Hey, this actually works!”</p>
+    <a class="u-email" href="mailto:{{ site.email }}">{{ site.email }}</a>
+  </div>
   {% block background %}{% endblock %}
   {% block header %}{% include "partials/header.njk" %}{% endblock %}
   <main>

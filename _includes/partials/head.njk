@@ -1,7 +1,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>{% if title %}{{ title }} | {% endif %}game_ryo - Developer Profile</title>
-<meta name="description" content="パソコンとかスマホいじるのが好きで、サーバー作ったりアプリ作ったりしてる人。Scratchでちょっといろいろやったり、チャットとかSNSっぽいの作ったりして遊んでます。AIとかも好きで、いろいろ試して「これ動くじゃん」ってなるのが楽しいタイプ。" />
+{% set lang = page.data.lang | default('ja') %}
+<meta name="description" content="{% if lang == 'en' %}{{ site.description_en | escape }}{% else %}{{ site.description | escape }}{% endif %}" />
 <meta name="google-site-verification" content="HLm6TR-aDtEEILkEpa46zFpAsMdvRdFnwn-GkwTEU98" />
 <link rel="icon" type="image/png" href="/images/favicon.png" />
 <link rel="preload" as="image" href="/images/logo.png" fetchpriority="high" />
