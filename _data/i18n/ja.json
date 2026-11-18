@@ -15,7 +15,7 @@
   "social_matrix": "Matrix",
   "about_title": "自己紹介",
   "about_text": "パソコンとかスマホいじるのが好きで、サーバー作ったりアプリ作ったりしてる人。 Scratchでちょっといろいろやったり、チャットとかSNSっぽいの作ったりして遊んでます。 AIとかも好きで、いろいろ試して「これ動くじゃん」ってなるのが楽しいタイプ。",
-  "hcard_note": "ゲーム開発とAIが好きな開発者です。NOMU ゲーム開発、Cloudflare Workers サーバーレス開発、コードレビューが得意。"
+  "hcard_note": "ゲーム開発とAIが好きな開発者です。NOMU ゲーム開発、Cloudflare Workers サーバーレス開発、コードレビューが得意。",
   "skills_title": "スキル・興味",
   "skill_server": "サーバー構築",
   "skill_app": "アプリ開発",
