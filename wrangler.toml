@@ -8,7 +8,9 @@ MICROCMS_DOMAIN = "game-ryo"
 MAX_COMMENT_LENGTH = "2000"
 # Get from Cloudflare Dashboard > Turnstile > Create widget
 TURNSTILE_SITE_KEY = "0x4AAAAAAFewXlHoIOvxlwLY"
-# ListenBrainz 公開エンドポイント（認証不要）
+# ListenBrainz API token - set as secret: wrangler secret put LISTENBRAINZ_TOKEN --env production
+# Increases rate limit for /1/user/{user}/playing-now endpoint
+# LISTENBRAINZ_TOKEN = ""
 
 [[kv_namespaces]]
 binding = "COMMENTS_KV"

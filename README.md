@@ -83,6 +83,7 @@ npm run lint:fix
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key (set as Secret)    | `0x4AAAAAA...`              |
 | `COMMENT_HASH_SALT`    | Salt for comment path hashing (set as Secret)      | `random-string`             |
 | `GITHUB_TOKEN`         | GitHub Personal Access Token for projects          | `ghp_...`                   |
+| `LISTENBRAINZ_TOKEN`   | ListenBrainz API token for higher rate limit (set as Secret) | `your-token` |
 | `ALLOWED_ORIGIN`       | CORS allowed origin for API (set in wrangler.toml) | `https://game-ryo.is-a.dev` |
 
 ### Setting Secrets
@@ -95,6 +96,9 @@ wrangler secret put TURNSTILE_SECRET_KEY --env production
 
 # Set comment hash salt
 wrangler secret put COMMENT_HASH_SALT --env production
+
+# Set ListenBrainz API token
+wrangler secret put LISTENBRAINZ_TOKEN --env production
 ```
 
 ### Local Development
@@ -108,6 +112,7 @@ MICROCMS_DOMAIN=game-ryo
 TURNSTILE_SECRET_KEY=your-secret
 COMMENT_HASH_SALT=your-salt
 GITHUB_TOKEN=ghp_your-token
+LISTENBRAINZ_TOKEN=your-token
 ALLOWED_ORIGIN=http://localhost:8080
 ```
 
@@ -117,9 +122,11 @@ The site displays the currently playing track from ListenBrainz user `game_ryo` 
 
 ### Configuration
 
-ListenBrainz 公開エンドポイント (`/1/user/{user_name}/playing-now`) を使用するため、API キーは不要です。
+The site uses ListenBrainz public endpoint (`/1/user/{user_name}/playing-now`). An API token is optional but recommended to increase the rate limit.
 
-1. **Verify API Endpoint**: After deployment, `GET /api/now-playing` returns:
+1. **Get a ListenBrainz API Token**: https://listenbrainz.org/profile/ (API Tokens section)
+2. **Set as Secret**: `wrangler secret put LISTENBRAINZ_TOKEN --env production`
+3. **Verify API Endpoint**: After deployment, `GET /api/now-playing` returns:
 
    Playing:
 

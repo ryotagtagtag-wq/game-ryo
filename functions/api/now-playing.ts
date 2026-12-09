@@ -4,6 +4,7 @@
 
 interface Env {
   ALLOWED_ORIGIN: string;
+  LISTENBRAINZ_TOKEN?: string;
 }
 
 interface ListenBrainzTrackMetadata {
@@ -118,10 +119,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     );
 
   try {
+    const headers: HeadersInit = {};
+    if (env.LISTENBRAINZ_TOKEN) {
+      headers["Authorization"] = `Token ${env.LISTENBRAINZ_TOKEN}`;
+    }
+
     // playing-now エンドポイントを試す（502/503/504 はリトライ）
     const { response: playingNowResponse, body: playingNowBody } = await fetchWithRetry(
       `${LISTENBRAZ_BASE}/${USERNAME}/playing-now`,
-      { cf: { cacheTtl: 0, cacheEverything: false } },
+      { headers, cf: { cacheTtl: 0, cacheEverything: false } },
     );
 
     if (playingNowResponse.status === 404) {
