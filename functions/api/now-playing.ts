@@ -15,6 +15,7 @@ interface ListenBrainzTrackMetadata {
 
 interface ListenBrainzNowPlayingItem {
   track_metadata: ListenBrainzTrackMetadata;
+  playing_now?: boolean;
   [key: string]: unknown;
 }
 
@@ -22,21 +23,7 @@ interface ListenBrainzNowPlayingResponse {
   payload: {
     listens: ListenBrainzNowPlayingItem[];
     count: number;
-  };
-}
-
-interface ListenBrainzListenItem {
-  track_metadata: ListenBrainzTrackMetadata;
-  listened_at?: number | null;
-  played_at?: string;
-  playing_now?: boolean;
-  [key: string]: unknown;
-}
-
-interface ListenBrainzListensResponse {
-  payload: {
-    listens: ListenBrainzListenItem[];
-    count: number;
+    playing_now: boolean;
   };
 }
 
@@ -56,7 +43,6 @@ const USERNAME = "game_ryo";
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 750;
-const RECENT_LISTEN_MS = 10 * 60 * 1000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -132,7 +118,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     );
 
   try {
-    // 1. playing-now エンドポイントを試す（502/503/504 はリトライ）
+    // playing-now エンドポイントを試す（502/503/504 はリトライ）
     const { response: playingNowResponse, body: playingNowBody } = await fetchWithRetry(
       `${LISTENBRAZ_BASE}/${USERNAME}/playing-now`,
       { cf: { cacheTtl: 0, cacheEverything: false } },
@@ -158,63 +144,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       console.error(
         `ListenBrainz playing-now error: ${playingNowResponse.status} ${playingNowResponse.statusText} ${(playingNowBody ?? "").slice(0, 200)}`,
       );
-      // 2. フォールバック: listens エンドポイント
-      const { response: listensResponse, body: listensBody } = await fetchWithRetry(
-        `${LISTENBRAZ_BASE}/${USERNAME}/listens?limit=1`,
-        { cf: { cacheTtl: 0, cacheEverything: false } },
-      );
-
-      if (!listensResponse.ok) {
-        console.error(
-          `ListenBrainz listens error: ${listensResponse.status} ${listensResponse.statusText} ${(listensBody ?? "").slice(0, 200)}`,
-        );
-        return emptyError("取得に失敗しました", 502);
-      }
-
-      let listensData: ListenBrainzListensResponse;
-      try {
-        listensData = JSON.parse(listensBody ?? "{}") as ListenBrainzListensResponse;
-      } catch {
-        return emptyError("取得に失敗しました", 502);
-      }
-
-      const listens = listensData.payload?.listens ?? [];
-      if (!listens.length) {
-        return respond(
-          {
-            state: "not_playing",
-            name: "",
-            artist: "",
-            album: "",
-            url: `https://listenbrainz.org/user/${USERNAME}/`,
-            message: "再生履歴がありません",
-          },
-          200,
-          true,
-        );
-      }
-
-      const listen = listens[0];
-      const track = listen.track_metadata ?? {};
-      const listenedAt = listen.listened_at;
-      const isPlayingNow = listen.playing_now === true;
-      const isRecent =
-        typeof listenedAt === "number" &&
-        Date.now() - listenedAt * 1000 < RECENT_LISTEN_MS;
-      const state = isPlayingNow || isRecent ? "playing" : "not_playing";
-
-      return respond(
-        {
-          state,
-          name: track.track_name ?? "",
-          artist: track.artist_name ?? "",
-          album: track.release_name ?? "",
-          url: `https://listenbrainz.org/user/${USERNAME}/`,
-          message: state === "playing" ? "再生中" : "再生していません",
-        },
-        200,
-        true,
-      );
+      return emptyError("取得に失敗しました", 502);
     }
 
     let data: ListenBrainzNowPlayingResponse;
@@ -225,7 +155,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
 
     const nowPlaying = data.payload?.listens ?? [];
-    if (!nowPlaying.length) {
+    if (!nowPlaying.length || !data.payload.playing_now) {
       return respond(
         {
           state: "not_playing",
