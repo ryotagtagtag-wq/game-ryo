@@ -17,6 +17,9 @@ _site/
 dist/
 .11ty-cache/
 
+# --- Eleventy fetch キャッシュ（ビルドごとに再生成されるため管理外） ---
+.cache/
+
 # --- テスト / 自動化 / MCP (今回除外したもの) ---
 .playwright-mcp/
 playwright-report/
