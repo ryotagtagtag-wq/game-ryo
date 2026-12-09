@@ -1,35 +1,32 @@
-// Last.fm Now Playing Proxy API
+// ListenBrainz Now Playing Proxy API
 // GET /api/now-playing
 // Returns: { state: "playing" | "not_playing" | "user_not_found" | "error", name, artist, album, url, message }
 
 interface Env {
-  LASTFM_API_KEY: string;
   ALLOWED_ORIGIN: string;
 }
 
-interface LastFmTrack {
-  name: string;
-  artist: { "#text": string };
-  album: { "#text": string };
-  url: string;
-  "@attr"?: {
-    nowplaying: string;
-  };
+interface ListenBrainzTrackMetadata {
+  artist_name: string;
+  track_name: string;
+  release_name?: string;
 }
 
-interface LastFmResponse {
-  recenttracks: {
-    track: LastFmTrack[];
-    "@attr": {
-      user: string;
-      totalPages: string;
-      page: string;
-      perPage: string;
-      total: string;
-    };
-  };
-  error?: number;
-  message?: string;
+interface ListenBrainzListen {
+  playing_now: boolean;
+  track_metadata: ListenBrainzTrackMetadata;
+}
+
+interface ListenBrainzPayload {
+  count: number;
+  user_id: string;
+  listens: ListenBrainzListen[];
+  playing_now: boolean;
+}
+
+interface ListenBrainzResponse {
+  payload: ListenBrainzPayload;
+  status: string;
 }
 
 type NowPlayingState = "playing" | "not_playing" | "user_not_found" | "error";
@@ -70,105 +67,26 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     });
   }
 
-  const apiKey = env.LASTFM_API_KEY;
   const username = "game_ryo";
 
-  if (!apiKey) {
-    console.error("LASTFM_API_KEY is not set");
-    return new Response(
-      JSON.stringify({ error: "Server configuration error" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      },
-    );
-  }
-
-  const lastFmUrl = new URL("https://ws.audioscrobbler.com/2.0/");
-  lastFmUrl.searchParams.set("method", "user.getrecenttracks");
-  lastFmUrl.searchParams.set("user", username);
-  lastFmUrl.searchParams.set("api_key", apiKey);
-  lastFmUrl.searchParams.set("format", "json");
-  lastFmUrl.searchParams.set("limit", "1");
+  const listenBrainzUrl = new URL(
+    `https://api.listenbrainz.org/1/user/${encodeURIComponent(username)}/playing-now`,
+  );
 
   try {
-    const response = await fetch(lastFmUrl.toString(), {
+    const response = await fetch(listenBrainzUrl.toString(), {
       cf: { cacheTtl: 0, cacheEverything: false },
     });
 
-    if (!response.ok) {
-      console.error(
-        `Last.fm API error: ${response.status} ${response.statusText}`,
-      );
+    if (response.status === 404) {
       return new Response(
         JSON.stringify({
-          state: "error",
+          state: "user_not_found",
           name: "",
           artist: "",
           album: "",
           url: "",
-          message: "Last.fm API エラー",
-        } as NowPlayingResponse),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        },
-      );
-    }
-
-    const data = (await response.json()) as LastFmResponse;
-
-    // Check for Last.fm API error response
-    if (data.error) {
-      console.error(`Last.fm API error: ${data.error} - ${data.message}`);
-      if (data.error === 6) {
-        // User not found
-        return new Response(
-          JSON.stringify({
-            state: "user_not_found",
-            name: "",
-            artist: "",
-            album: "",
-            url: "",
-            message: "Last.fm ユーザーが見つかりません",
-          } as NowPlayingResponse),
-          {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "Cache-Control": "public, max-age=20",
-              ...corsHeaders,
-            },
-          },
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          state: "error",
-          name: "",
-          artist: "",
-          album: "",
-          url: "",
-          message: "Last.fm API エラー",
-        } as NowPlayingResponse),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        },
-      );
-    }
-
-    const track = data.recenttracks.track[0];
-
-    if (!track) {
-      return new Response(
-        JSON.stringify({
-          state: "not_playing",
-          name: "",
-          artist: "",
-          album: "",
-          url: "",
-          message: "再生履歴がありません",
+          message: "ListenBrainz ユーザーが見つかりません",
         } as NowPlayingResponse),
         {
           status: 200,
@@ -181,15 +99,79 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       );
     }
 
-    const isPlaying = track["@attr"]?.nowplaying === "true";
+    if (!response.ok) {
+      console.error(
+        `ListenBrainz API error: ${response.status} ${response.statusText}`,
+      );
+      return new Response(
+        JSON.stringify({
+          state: "error",
+          name: "",
+          artist: "",
+          album: "",
+          url: "",
+          message: "ListenBrainz API エラー",
+        } as NowPlayingResponse),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
+    }
+
+    const data = (await response.json()) as ListenBrainzResponse;
+
+    if (data.status !== "ok" || !data.payload) {
+      console.error(`ListenBrainz API error: ${data.status}`);
+      return new Response(
+        JSON.stringify({
+          state: "error",
+          name: "",
+          artist: "",
+          album: "",
+          url: "",
+          message: "ListenBrainz API エラー",
+        } as NowPlayingResponse),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
+    }
+
+    const { count, listens } = data.payload;
+
+    if (count === 0 || !listens || listens.length === 0) {
+      return new Response(
+        JSON.stringify({
+          state: "not_playing",
+          name: "",
+          artist: "",
+          album: "",
+          url: `https://listenbrainz.org/user/${username}/`,
+          message: "再生していません",
+        } as NowPlayingResponse),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "public, max-age=20",
+            ...corsHeaders,
+          },
+        },
+      );
+    }
+
+    const listen = listens[0];
+    const meta = listen.track_metadata;
 
     const result: NowPlayingResponse = {
-      state: isPlaying ? "playing" : "not_playing",
-      name: track.name,
-      artist: track.artist["#text"],
-      album: track.album["#text"],
-      url: track.url,
-      message: isPlaying ? "再生中" : "再生していません",
+      state: "playing",
+      name: meta.track_name,
+      artist: meta.artist_name,
+      album: meta.release_name || "",
+      url: `https://listenbrainz.org/user/${username}/`,
+      message: "再生中",
     };
 
     return new Response(JSON.stringify(result), {
@@ -213,7 +195,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       } as NowPlayingResponse),
       {
         status: 502,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
+        headers: { "Content-Type": "application/json" },
       },
     );
   }
