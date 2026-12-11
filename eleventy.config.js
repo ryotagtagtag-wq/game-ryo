@@ -363,6 +363,48 @@ module.exports = function (eleventyConfig) {
     () => process.env.TURNSTILE_SITE_KEY || "0x4AAAAAAFewXlHoIOvxlwLY",
   );
 
+  // ==========================================
+  // 💬 Webmention.io 取得（ビルド時実行）
+  // ==========================================
+  eleventyConfig.addGlobalData("webmentionLinks", async () => {
+    const token = process.env.WEBMENTION_TOKEN;
+    const domain = "game-ryo.is-a.dev";
+
+    if (!token) {
+      console.log("⚠️ WEBMENTION_TOKEN未設定、webmention取得スキップ");
+      return [];
+    }
+
+    try {
+      const response = await fetch(
+        `https://webmention.io/api/mentions?domain=${encodeURIComponent(domain)}&per-page=50&token=${encodeURIComponent(token)}`,
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Webmention.io API error: ${response.status} ${response.statusText}`,
+        );
+      }
+
+      const data = await response.json();
+      const mentions = (data._embedded && data._embedded.webmentions) || [];
+
+      return mentions
+        .filter((m) => m.author && m.author.name && m.author.url)
+        .map((m) => ({
+          name: m.author.name,
+          url: m.author.url,
+          desc: (m.content && m.content.text) || "",
+          published: m.published,
+          source: m.source,
+          type: "webmention",
+        }));
+    } catch (error) {
+      console.error("❌ Webmention取得失敗:", error.message);
+      return [];
+    }
+  });
+
   // パススルー
   [
     "CNAME",

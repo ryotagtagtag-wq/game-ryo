@@ -36,3 +36,6 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAFewXlHoIOvxlwLY"
 [[env.preview.kv_namespaces]]
 binding = "COMMENTS_KV"
 id = "d1aa468a8224415f9724ddfe64ae821e"
+
+# Webmention.io token - set as secret: wrangler secret put WEBMENTION_TOKEN --env production
+# WEBMENTION_TOKEN = ""

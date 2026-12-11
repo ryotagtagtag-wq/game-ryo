@@ -88,5 +88,6 @@
   "now_playing_no_history_msg": "再生履歴がありません",
   "now_playing_fetch_failed": "取得に失敗しました",
   "now_outputs": "📝 最近のアウトプット",
-  "now_updated": "最終更新"
+  "now_updated": "最終更新",
+  "links_webmention": "Webmention"
 }
