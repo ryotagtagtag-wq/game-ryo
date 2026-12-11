@@ -88,5 +88,6 @@
   "now_playing_no_history_msg": "No playback history",
   "now_playing_fetch_failed": "Failed to fetch",
   "now_outputs": "📝 Recent Outputs",
-  "now_updated": "Last updated"
+  "now_updated": "Last updated",
+  "links_webmention": "Webmention"
 }
