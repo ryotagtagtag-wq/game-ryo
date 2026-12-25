@@ -60,7 +60,7 @@ describe("Comment Input Validation", () => {
 
     // ハニーポット
     if (website !== undefined && website !== "") {
-      return { valid: true, error: "honeybot" };
+      return { valid: false, error: "honeybot" };
     }
 
     // path
@@ -267,7 +267,7 @@ describe("Comment Input Validation", () => {
       turnstile_token: "token",
       website: "spam",
     });
-    expect(result.valid).toBe(true);
+    expect(result.valid).toBe(false);
     expect(result.error).toBe("honeybot");
   });
 
