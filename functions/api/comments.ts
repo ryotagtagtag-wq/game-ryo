@@ -21,6 +21,8 @@ interface Config {
   rateLimitMaxRequests: number;
   rateLimitWindowSeconds: number;
   rateLimitKeyPrefix: string;
+  // コメントID（ソートキー）の形式: 13桁逆順タイムスタンプ + 16桁ランダムID
+  commentIdPattern: RegExp;
 }
 
 function getConfig(env: Env): Config {
@@ -35,6 +37,7 @@ function getConfig(env: Env): Config {
     rateLimitMaxRequests: parseInt(env.RATE_LIMIT_MAX_REQUESTS || "10", 10),
     rateLimitWindowSeconds: parseInt(env.RATE_LIMIT_WINDOW_SECONDS || "60", 10),
     rateLimitKeyPrefix: "rl:comment:",
+    commentIdPattern: /^\d{13}-[0-9a-f]{16}$/,
   };
 }
 
@@ -81,6 +84,7 @@ function validateInput(
   body: unknown,
   maxCommentLength: number,
   maxPathLength: number,
+  commentIdPattern: RegExp,
 ): ValidationResult {
   if (!body || typeof body !== "object") {
     return { valid: false, error: "無効なリクエストです" };
@@ -99,10 +103,10 @@ function validateInput(
 
   // ハニーポット
   if (website !== undefined && website !== "") {
-    return { valid: true, error: "honeybot" }; // 成功を装って破棄
+    return { valid: false, error: "honeybot" }; // 成功を装って破棄（Turnstile検証をスキップ）
   }
   if (email_address !== undefined && email_address !== "") {
-    return { valid: true, error: "honeybot" }; // 成功を装って破棄
+    return { valid: false, error: "honeybot" }; // 成功を装って破棄（Turnstile検証をスキップ）
   }
 
   // path
@@ -153,7 +157,10 @@ function validateInput(
 
   // parent_id
   if (parent_id !== undefined && parent_id !== null && parent_id !== "") {
-    if (typeof parent_id !== "string") {
+    if (
+      typeof parent_id !== "string" ||
+      !config.commentIdPattern.test(parent_id)
+    ) {
       return { valid: false, error: "無効な親コメントIDです" };
     }
   }
@@ -180,44 +187,36 @@ async function verifyParentComment(
 }
 
 // レート制限チェック
+// KV の読み書き競合（読み→書きの非アトミック操作）を避けるため、
+// 各リクエストを独立したキー（TTL付き）として記録し、リストでカウントする。
 async function checkRateLimit(
   kv: KVNamespace,
   config: Config,
   identifier: string,
 ): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
-  const key = `${config.rateLimitKeyPrefix}${identifier}`;
   const now = Math.floor(Date.now() / 1000);
   const windowStart = now - config.rateLimitWindowSeconds;
+  const prefix = `${config.rateLimitKeyPrefix}${identifier}:`;
 
-  // 現在のカウントを取得
-  const data = (await kv.get(key, "json")) as {
-    count: number;
-    windowStart: number;
-  } | null;
+  // このリクエストを記録（独立したputのため競合で上書きされない）
+  const requestKey = `${prefix}${now}:${crypto.randomUUID()}`;
+  await kv.put(requestKey, "1", {
+    expirationTtl: config.rateLimitWindowSeconds + 10,
+  });
 
+  // ウィンドウ内のリクエストをカウント
   let count = 0;
-  let currentWindowStart = now;
-
-  if (data && data.windowStart >= windowStart) {
-    // 同一ウィンドウ内
-    count = data.count;
-    currentWindowStart = data.windowStart;
+  const listResult = await kv.list({ prefix });
+  for (const key of listResult.keys) {
+    const parts = key.name.split(":");
+    const ts = parseInt(parts[parts.length - 2], 10);
+    if (!isNaN(ts) && ts >= windowStart) {
+      count++;
+    }
   }
 
-  // カウント増加
-  count++;
-
-  // 保存（TTLはウィンドウ秒数 + 余裕）
-  await kv.put(
-    key,
-    JSON.stringify({ count, windowStart: currentWindowStart }),
-    {
-      expirationTtl: config.rateLimitWindowSeconds + 10,
-    },
-  );
-
   const remaining = Math.max(0, config.rateLimitMaxRequests - count);
-  const resetTime = currentWindowStart + config.rateLimitWindowSeconds;
+  const resetTime = now + config.rateLimitWindowSeconds;
 
   return {
     allowed: count <= config.rateLimitMaxRequests,
@@ -241,6 +240,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const config = getConfig(env);
   const url = new URL(request.url);
   const path = url.searchParams.get("path");
+  const cursor = url.searchParams.get("cursor") || undefined;
 
   if (!path || !path.startsWith("/")) {
     return new Response(JSON.stringify({ error: "パスが指定されていません" }), {
@@ -254,6 +254,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const listResult = await env.COMMENTS_KV.list({
       prefix,
       limit: config.maxCommentsPerPage,
+      cursor,
     });
 
     const comments: Comment[] = [];
@@ -270,7 +271,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     );
 
-    return new Response(JSON.stringify({ comments }), {
+    const responseBody: { comments: Comment[]; next_cursor?: string } = {
+      comments,
+    };
+    if (!listResult.list_complete) {
+      responseBody.next_cursor = listResult.cursor;
+    }
+
+    return new Response(JSON.stringify(responseBody), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -318,6 +326,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     body,
     config.maxCommentLength,
     config.maxPathLength,
+    config.commentIdPattern,
   );
   if (!validation.valid) {
     if (validation.error === "honeybot") {
