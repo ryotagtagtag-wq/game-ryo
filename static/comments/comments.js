@@ -15,17 +15,6 @@
   let isSubmitting = false;
 
   /**
-   * HTMLエスケープ
-   * @param {string} text
-   * @returns {string}
-   */
-  function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  /**
    * リンク要素の生成（外部リンク確認付き）
    * @param {string} href
    * @param {string} text
@@ -90,10 +79,10 @@
       nameEl.className = "comment-name";
       if (comment.link) {
         nameEl.appendChild(
-          createLinkElement(comment.link, escapeHtml(comment.name)),
+          createLinkElement(comment.link, comment.name),
         );
       } else {
-        nameEl.textContent = escapeHtml(comment.name);
+        nameEl.textContent = comment.name;
       }
       header.appendChild(nameEl);
     }

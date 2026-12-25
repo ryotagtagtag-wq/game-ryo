@@ -16,11 +16,6 @@ export class Turnstile {
       formData.append("remoteip", remoteip);
     }
 
-    console.log(
-      "[Turnstile] Calling siteverify with secret:",
-      this.secretKey.substring(0, 10) + "...",
-    );
-
     const response = await fetch(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
       {
