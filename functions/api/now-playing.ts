@@ -39,7 +39,7 @@ interface NowPlayingResponse {
   message?: string;
 }
 
-const LISTENBRAZ_BASE = "https://api.listenbrainz.org/1/user";
+const LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1/user";
 const USERNAME = "game_ryo";
 const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 const MAX_RETRIES = 2;
@@ -126,7 +126,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
     // playing-now エンドポイントを試す（502/503/504 はリトライ）
     const { response: playingNowResponse, body: playingNowBody } = await fetchWithRetry(
-      `${LISTENBRAZ_BASE}/${USERNAME}/playing-now`,
+      `${LISTENBRAINZ_BASE}/${USERNAME}/playing-now`,
       { headers, cf: { cacheTtl: 0, cacheEverything: false } },
     );
 

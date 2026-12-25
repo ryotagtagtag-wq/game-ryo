@@ -360,12 +360,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const turnstile = new Turnstile(config.turnstileSecretKey);
-  console.log(
-    "[Turnstile] Verifying token:",
-    turnstile_token?.substring(0, 20) + "...",
-  );
   const turnstileResult = await turnstile.verify(turnstile_token, clientIp);
-  console.log("[Turnstile] Verification result:", turnstileResult);
 
   if (!turnstileResult.success) {
     console.warn("Turnstile検証失敗:", turnstileResult["error-codes"]);
